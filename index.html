@@ -90,6 +90,16 @@ footer{text-align:center;color:#a99bbd;padding:28px 0 10px;font-size:.82rem}
 <p class="scrollhint">↓ Keep scrolling — there is more magic waiting ↓</p>
 </header>
 
+
+<section id="musicSection">
+<h2 class="heading">A birthday song for you 🎵</h2>
+<p class="lead">Press play and enjoy your special birthday melody, Shamer!</p>
+<div class="panel center">
+<button class="btn btn-main" id="musicBtn" type="button">▶ Play Happy Birthday</button>
+<p id="musicStatus" aria-live="polite">Ready to celebrate! 🎂</p>
+</div>
+</section>
+
 <section id="cakeSection">
 <h2 class="heading">Make a birthday wish ✨</h2>
 <p class="lead">A cake, a candle and one big wish for the year ahead.</p>
@@ -158,6 +168,65 @@ footer{text-align:center;color:#a99bbd;padding:28px 0 10px;font-size:.82rem}
 <footer>Made with friendship, good wishes and a whole lot of confetti. 💖</footer>
 </main>
 <script>
+
+// Happy Birthday melody — generated in the browser, so no extra audio file is needed.
+let birthdayAudio = null;
+let musicTimers = [];
+let musicPlaying = false;
+function playBirthdaySong() {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) {
+    document.getElementById('musicStatus').textContent = 'Audio is not supported in this browser.';
+    return;
+  }
+  if (!birthdayAudio) birthdayAudio = new AudioContext();
+  birthdayAudio.resume();
+  const notes = [
+    [261.63, .34], [261.63, .34], [293.66, .68], [261.63, .68], [349.23, .68], [329.63, 1.25],
+    [261.63, .34], [261.63, .34], [293.66, .68], [261.63, .68], [392.00, .68], [349.23, 1.25],
+    [261.63, .34], [261.63, .34], [523.25, .68], [440.00, .68], [349.23, .68], [329.63, .68], [293.66, 1.1],
+    [466.16, .34], [466.16, .34], [440.00, .68], [349.23, .68], [392.00, .68], [349.23, 1.25]
+  ];
+  let start = birthdayAudio.currentTime + .08;
+  notes.forEach(([frequency, duration]) => {
+    const osc = birthdayAudio.createOscillator();
+    const gain = birthdayAudio.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.16, start + .025);
+    gain.gain.setValueAtTime(0.16, start + Math.max(.04, duration - .06));
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(gain); gain.connect(birthdayAudio.destination);
+    osc.start(start); osc.stop(start + duration);
+    start += duration + .07;
+  });
+  const total = (start - birthdayAudio.currentTime) * 1000;
+  musicPlaying = true;
+  document.getElementById('musicBtn').textContent = 'Ⅱ Pause song';
+  document.getElementById('musicStatus').textContent = 'Playing Happy Birthday for Shamer! 🎶';
+  musicTimers.push(setTimeout(() => {
+    musicPlaying = false;
+    document.getElementById('musicBtn').textContent = '▶ Play Happy Birthday';
+    document.getElementById('musicStatus').textContent = 'Song finished — play it again! 🎂';
+  }, total));
+}
+function stopBirthdaySong() {
+  musicTimers.forEach(clearTimeout);
+  musicTimers = [];
+  if (birthdayAudio) birthdayAudio.suspend();
+  musicPlaying = false;
+  document.getElementById('musicBtn').textContent = '▶ Play Happy Birthday';
+  document.getElementById('musicStatus').textContent = 'Song paused.';
+}
+document.getElementById('musicBtn').addEventListener('click', () => {
+  if (musicPlaying) stopBirthdaySong();
+  else {
+    if (birthdayAudio && birthdayAudio.state === 'suspended') birthdayAudio.resume();
+    playBirthdaySong();
+  }
+});
+
 const starBox=document.getElementById('sky');
 for(let i=0;i<95;i++){const s=document.createElement('i');s.style.cssText=`position:absolute;left:${Math.random()*100}%;top:${Math.random()*100}%;width:${1+Math.random()*2}px;height:${1+Math.random()*2}px;border-radius:50%;background:white;opacity:${.2+Math.random()*.65};animation:twinkle ${2+Math.random()*3}s infinite alternate`;starBox.appendChild(s)}
 const style=document.createElement('style');style.textContent='@keyframes twinkle{to{opacity:.12;transform:scale(.55)}}';document.head.appendChild(style);
